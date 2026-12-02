@@ -95,7 +95,7 @@ export function Header({
         <div className="brand">
           <span className="brand-name">GPT-2 124M</span>
           <span className="brand-meta">
-            {rootInfo?.model ? "3.5B SFT" : "SFT"}
+            {rootInfo?.model ? "3B SFT" : "SFT"}
           </span>
         </div>
 
