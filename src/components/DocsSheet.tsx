@@ -105,7 +105,7 @@ function CodeSnippet({ id, code }: { id: string; code: string }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // ignore clipboard errors
+      // ignore if clipboard access is blocked
     }
   };
 
@@ -159,6 +159,7 @@ export function DocsSheet({ apiUrl }: DocsSheetProps) {
     typeof window !== "undefined" &&
     (window.location.hostname === "localhost" ||
       window.location.hostname === "127.0.0.1");
+  // show a placeholder url on remote hosts if no endpoint is saved yet
   const base =
     apiUrl || (isLocalHost ? "http://localhost:8080" : "https://your-api-url");
 

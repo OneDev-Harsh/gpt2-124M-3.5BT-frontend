@@ -62,6 +62,7 @@ function getInitialTheme(): "light" | "dark" {
   return "light";
 }
 
+// api.py strips trailing/leading whitespace on /generate, so add a space back at the seam when needed
 function joinSeamText(prefix: string, completion: string): string {
   if (!completion) return "";
   if (/\s$/.test(prefix)) return completion;
@@ -99,11 +100,9 @@ export function App() {
   const [rootInfo, setRootInfo] = useState<RootInfo | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
 
-  // Chat state
   const [turns, setTurns] = useState<ChatMessageItem[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
 
-  // Complete state
   const [segments, setSegments] = useState<CompletionSegment[]>([]);
   const [completeDraft, setCompleteDraft] = useState("");
   const [isEditingComplete, setIsEditingComplete] = useState(true);
@@ -163,6 +162,7 @@ export function App() {
     return () => controller.abort();
   }, [apiUrl, checkHealth]);
 
+  // keep polling while weights are still downloading/loading
   useEffect(() => {
     if (connection !== "warming" || !apiUrl) return;
     const timer = window.setTimeout(() => {
@@ -175,6 +175,7 @@ export function App() {
     const normalized = persistApiUrl(raw);
     setRootInfo(null);
     setHealth(null);
+    // blank input resets back to env var or localhost default
     setApiUrl(normalized || resolveInitialApiUrl());
   }, []);
 
@@ -326,6 +327,7 @@ export function App() {
       setCompleteError(null);
 
       try {
+        // cap prompt to last 2000 chars so chaining "continue" doesn't hit pydantic's max_length
         const res = await generateCompletion(
           apiUrl,
           {
@@ -462,6 +464,7 @@ export function App() {
     handleClearComplete,
   ]);
 
+  // remember last chat/complete mode when browsing docs so sampling sliders stay relevant
   const activeMode: Mode = view === "docs" ? lastMode : view;
   const activeParams = activeMode === "chat" ? chatParams : completeParams;
   const setActiveParams =

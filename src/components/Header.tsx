@@ -42,6 +42,7 @@ export function Header({
     setDraftUrl(apiUrl);
   }, [apiUrl]);
 
+  // close popover on outside click or esc
   useEffect(() => {
     if (!popoverOpen) return;
     const onMouseDown = (e: MouseEvent) => {

@@ -39,6 +39,7 @@ export function ChatSheet({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  // snap during streaming so smooth scroll doesn't lag behind fast token chunks
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
       behavior: isStreaming ? "auto" : "smooth",
@@ -76,7 +77,7 @@ export function ChatSheet({
       setCopiedId(id);
       setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1500);
     } catch {
-      // ignore clipboard error
+      // clipboard can fail if permission denied or tab isn't focused
     }
   };
 

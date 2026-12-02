@@ -44,6 +44,7 @@ export function CompleteSheet({
   const [copied, setCopied] = useState(false);
   const [endpointDraft, setEndpointDraft] = useState("");
 
+  // show raw editor until we have at least one generated segment
   const showEditor = isEditing || segments.length === 0;
   const fullText = segments.map((s) => s.text).join("");
   const lastModelSeg = [...segments]
@@ -67,7 +68,7 @@ export function CompleteSheet({
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // ignore clipboard failure
+      // clipboard might be blocked by browser permissions
     }
   };
 

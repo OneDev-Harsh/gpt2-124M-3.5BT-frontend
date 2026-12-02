@@ -64,6 +64,7 @@ export function SamplingStrip({
             <span className="param-label">Top P</span>
             <span className="param-val">{params.top_p.toFixed(2)}</span>
           </span>
+          {/* api.py requires top_p > 0 */}
           <input
             type="range"
             className="range-input"

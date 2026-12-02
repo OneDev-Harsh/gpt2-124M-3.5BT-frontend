@@ -40,10 +40,12 @@ export function normalizeBaseUrl(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, "");
   if (!trimmed) return "";
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  // assume http for local addresses and https for everything else
   const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(trimmed);
   return `${isLocal ? "http" : "https"}://${trimmed}`;
 }
 
+// lookup priority: ?api= param > localStorage > vite env var > local dev url
 export function resolveInitialApiUrl(): string {
   if (typeof window !== "undefined") {
     const params = new URLSearchParams(window.location.search);
@@ -54,7 +56,7 @@ export function resolveInitialApiUrl(): string {
         try {
           localStorage.setItem(STORAGE_KEY, normalized);
         } catch {
-          // ignore storage unavailability
+          // private mode / sandboxed iframe can block storage
         }
         return normalized;
       }
@@ -64,7 +66,7 @@ export function resolveInitialApiUrl(): string {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) return normalizeBaseUrl(saved);
     } catch {
-      // ignore storage unavailability
+      // ignore storage errors
     }
   }
 
@@ -93,7 +95,7 @@ export function persistApiUrl(url: string): string {
       localStorage.removeItem(STORAGE_KEY);
     }
   } catch {
-    // ignore storage unavailability
+    // ignore storage errors
   }
   return normalized;
 }
@@ -105,12 +107,13 @@ async function parseErrorResponse(res: Response): Promise<ApiError> {
     if (typeof data?.detail === "string") {
       detail = data.detail;
     } else if (Array.isArray(data?.detail) && data.detail.length > 0) {
+      // pydantic validation errors come back as a list of objects
       detail = data.detail
         .map((item: { msg?: string }) => item.msg || "Invalid request")
         .join("; ");
     }
   } catch {
-    // ignore json parse failure
+    // non-json response, stick with status code
   }
   return new ApiError(detail, res.status);
 }
@@ -118,6 +121,7 @@ async function parseErrorResponse(res: Response): Promise<ApiError> {
 function wrapNetworkError(err: unknown, baseUrl: string): never {
   if (err instanceof ApiError) throw err;
   if (err instanceof DOMException && err.name === "AbortError") throw err;
+  // browsers block plain http backends when the frontend is served over https
   if (
     typeof window !== "undefined" &&
     window.location.protocol === "https:" &&
@@ -142,6 +146,7 @@ export async function fetchHealth(
     const res = await fetch(`${baseUrl}/health`, { signal });
     if (!res.ok) throw await parseErrorResponse(res);
     const data = (await res.json()) as Partial<HealthResponse>;
+    // make sure we actually hit api.py and not an html fallback page
     if (
       typeof data?.status !== "string" ||
       typeof data?.model_loaded !== "boolean"
@@ -173,6 +178,7 @@ export async function fetchRootInfo(
   }
 }
 
+// keep max 10 non-empty turns (2000 chars max per field) to match ChatRequest
 export function sanitizeHistory(turns: ChatTurn[]): ChatTurn[] {
   return turns
     .map((t) => ({
@@ -188,6 +194,7 @@ export interface StreamHandlers {
   onDone: (tokensGenerated: number, elapsedMs: number) => void;
 }
 
+// using fetch + ReadableStream instead of EventSource since /chat/stream is POST
 export async function streamChat(
   baseUrl: string,
   req: ChatRequest,
@@ -248,11 +255,12 @@ export async function streamChat(
           handlers.onDone(tokensGenerated, performance.now() - startedAt);
         }
       } catch {
-        // ignore malformed partial frame
+        // skip broken sse frame
       }
     }
   };
 
+  // sse events can split mid-frame across network chunks, so buffer until \n\n
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
