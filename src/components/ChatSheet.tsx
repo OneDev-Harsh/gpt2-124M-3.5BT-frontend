@@ -115,22 +115,6 @@ export function ChatSheet({
                   Connect
                 </button>
               </form>
-              <div className="preset-row">
-                <button
-                  type="button"
-                  className="preset-chip"
-                  onClick={() => onSaveApiUrl("http://localhost:8080")}
-                >
-                  localhost:8080
-                </button>
-                <button
-                  type="button"
-                  className="preset-chip"
-                  onClick={() => onSaveApiUrl("http://localhost:8000")}
-                >
-                  localhost:8000
-                </button>
-              </div>
             </div>
           ) : (
             <div className="starter-list">
